@@ -12,6 +12,8 @@ interface Props {
 export function Sheet({ open, title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const grow = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -22,6 +24,22 @@ export function Sheet({ open, title, onClose, children }: Props) {
       dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     }
     if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  useEffect(() => {
+    const box = grow.current;
+    const content = body.current;
+    if (!open || !box || !content) return;
+    // A height in px can transition, auto cannot: the box follows its content so the sheet grows and shrinks.
+    // The first one lands on auto, so the sheet opens without it.
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) box.style.height = `${entry.contentRect.height}px`;
+    });
+    observer.observe(content);
+    return () => {
+      observer.disconnect();
+      box.style.height = '';
+    };
   }, [open]);
 
   return (
@@ -46,7 +64,11 @@ export function Sheet({ open, title, onClose, children }: Props) {
             <X aria-hidden="true" />
           </button>
         </div>
-        {open && children}
+        <div ref={grow} className="sheet__grow">
+          <div ref={body} className="sheet__body">
+            {open && children}
+          </div>
+        </div>
       </div>
     </dialog>
   );

@@ -1571,6 +1571,16 @@
   background: var(--surface-solid);
 }
 
+/* Sheet.tsx sets the height in px from the body's. While it grows, the panel's own overflow hides what is not in yet. */
+.sheet__grow {
+  transition: height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Holds its children's margins, so the height measured is the height laid out. */
+.sheet__body {
+  display: flow-root;
+}
+
 .sheet[open] .sheet__panel {
   animation: rise 0.22s ease-out;
 }

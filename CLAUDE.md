@@ -52,7 +52,7 @@ src/
 - Icons are Lucide line icons. Lucide has none of the theme animals, so `components/ThemeIcon.tsx` draws them on its 24 px grid with its 2 px stroke; a new icon follows the same grid. No kanji as icons, no emoji in the UI.
 - Each animal theme in `src/ascii/themes.ts` sets the accent: buttons, income figures, the income line, the wordmark's K. Category colors do not follow the theme (shades of one hue were too hard to tell apart): a category is a slot of the validated palette in `tokens.css` or a `#rrggbb` the user picked (four extra presets or the system picker), and the color follows the category, never its rank. Theme changes happen in Réglages only. Its `still` lines are the animal drawn still, in the accent, over an empty state.
 - No native `<select>` and no native date input: pickers use `components/Dropdown.tsx`, dates `components/DatePicker.tsx` (a calendar in a sheet over the form, Monday first), which keep the app's look on Android. A sheet opened from another one closes alone: `Sheet` stops React from passing `close` up.
-- Sheets carry the theme accent on their top edge.
+- Sheets carry the theme accent on their top edge and grow or shrink with their content: `Sheet` copies the body's height in px onto a box that transitions it, auto cannot.
 - No gradients on text, no glow on everything, no purple-to-pink hero, no card-in-card-in-card. Hairline borders, flat fills, generous spacing.
 - Touch targets ≥ 44 px. Everything reachable with one thumb: primary actions at the bottom.
 - Respect `prefers-reduced-motion`: the scene renders still frames and tabs switch without the slide.
