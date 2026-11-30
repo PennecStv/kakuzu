@@ -60,6 +60,8 @@ export interface Slice {
   id: string | null;
   amount: number;
   share: number;
+  /** Category ids folded into the "Autres" slice. */
+  folded?: string[];
 }
 
 type Sliced = Pick<Transaction, 'kind' | 'amount' | 'categoryId'>;
@@ -94,6 +96,7 @@ export function foldSlices(slices: Slice[], max = 6): Slice[] {
       id: null,
       amount: tail.reduce((a, s) => a + s.amount, 0),
       share: tail.reduce((a, s) => a + s.share, 0),
+      folded: tail.flatMap((s) => s.id ?? []),
     },
   ];
 }

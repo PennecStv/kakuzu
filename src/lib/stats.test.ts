@@ -83,7 +83,7 @@ describe('foldSlices', () => {
   it('folds the tail into one slice', () => {
     const folded = foldSlices(slices);
     expect(folded).toHaveLength(6);
-    expect(folded.at(-1)).toEqual({ id: null, amount: 7, share: 0.07 });
+    expect(folded.at(-1)).toEqual({ id: null, amount: 7, share: 0.07, folded: ['c5', 'c6'] });
   });
 });
 

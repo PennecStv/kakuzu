@@ -14,6 +14,7 @@ interface Props {
   colorOf: (slice: Slice) => string;
   labelOf: (slice: Slice) => string;
   money: (minor: number) => string;
+  onOpen: (slice: Slice) => void;
 }
 
 // Heights in px, the same as .flow__root and .flow__leaf in app.css.
@@ -36,7 +37,7 @@ const WAVE = 90;
  * The period's total at the top, a ribbon as thick as its share running down to each category. The
  * first category's ribbon starts rightmost and turns first, so no two ribbons ever cross.
  */
-export function FlowChart({ kind, slices, total, caption, categoryOf, colorOf, labelOf, money }: Props) {
+export function FlowChart({ kind, slices, total, caption, categoryOf, colorOf, labelOf, money, onOpen }: Props) {
   const motion = useStore((s) => s.settings.motion);
   const widths = slices.map((s) => Math.max(3, s.share * THICK));
   const starts: number[] = [];
@@ -121,12 +122,20 @@ export function FlowChart({ kind, slices, total, caption, categoryOf, colorOf, l
       </div>
 
       <ul className="flow__leaves">
-        {slices.map((s, i) => (
-          <li key={sliceKey(s)} className="flow__leaf" style={{ '--i': i, '--tile': colorOf(s) } as CSSProperties}>
-            <CategoryIcon category={categoryOf(s)} />
-            <span className="flow__name">{labelOf(s)}</span>
-            <span className="flow__share">{Math.round(s.share * 100)} %</span>
-            <span className="flow__amount">{money(s.amount)}</span>
+        {slices.map((s) => (
+          <li key={sliceKey(s)}>
+            <button
+              type="button"
+              className="flow__leaf"
+              style={{ '--tile': colorOf(s) } as CSSProperties}
+              aria-haspopup="dialog"
+              onClick={() => onOpen(s)}
+            >
+              <CategoryIcon category={categoryOf(s)} />
+              <span className="flow__name">{labelOf(s)}</span>
+              <span className="flow__share">{Math.round(s.share * 100)} %</span>
+              <span className="flow__amount">{money(s.amount)}</span>
+            </button>
           </li>
         ))}
       </ul>

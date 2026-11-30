@@ -54,6 +54,7 @@ Les applis de budget gratuites affichent une pub à chaque ouverture. Kakuzu fai
 - **Report du solde** : ce qui reste à la fin d'un mois, même négatif, ouvre le mois suivant. Activé par défaut, il se coupe dans les réglages.
 - **Opérations récurrentes** : un salaire, un loyer, un abonnement s'ajoutent seuls le 1er de chaque mois, et se modifient ensuite comme les autres opérations. Le bouton « Chaque mois » d'une nouvelle opération en fait une, reprise le 1er du mois suivant. Les mois manqués pendant que l'appli était fermée sont rattrapés à l'ouverture.
 - **Cash-flow** : un diagramme de flux, du total de la période en haut vers chaque catégorie, un ruban aussi épais que sa part. Il bascule entre dépenses et revenus, les rubans se redessinent, une bande de couleur descend le long de chacun. Un mois à venir compte déjà les opérations récurrentes qu'il recevra.
+- **Détail par catégorie** : un tap sur une catégorie, dans la liste sous le camembert ou dans le diagramme de flux, ouvre ses opérations de la période, jour par jour. « Autres » regroupe celles des petites catégories.
 - **Notifications** : l'interrupteur à la cloche des réglages déplie le délai d'alerte. L'objectif pas encore atteint passe en rouge ce jour-là et, dans l'APK Android, un rappel arrive à l'heure choisie.
 - **Glissement entre les onglets** : la page entre du côté de son onglet dans la barre du bas.
 
