@@ -1565,6 +1565,7 @@
   overflow-y: auto;
   padding: 8px var(--gutter) calc(var(--safe-bottom) + 20px);
   border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--accent);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   background: var(--surface-solid);
