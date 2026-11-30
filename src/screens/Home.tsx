@@ -1,5 +1,6 @@
 import { type CSSProperties, Fragment, type ReactNode, useMemo, useState } from 'react';
 import { THEMES } from '../ascii/themes';
+import type { CategoryPick } from '../components/CategoryEntries';
 import { Donut } from '../components/Donut';
 import { FadeList } from '../components/FadeList';
 import { GoalList } from '../components/GoalList';
@@ -22,6 +23,7 @@ interface Props {
   onAdd: (kind: Kind) => void;
   onSeeAll: () => void;
   onGoal: (goal?: Goal) => void;
+  onCategory: (pick: CategoryPick) => void;
 }
 
 const BALANCE: Record<Unit, string> = { day: 'Solde du jour', month: 'Solde du mois', year: 'Solde de l’année' };
@@ -37,7 +39,7 @@ const SPLIT: Record<Kind, { caption: string; empty: string; add: string }> = {
   income: { caption: 'reçus', empty: 'Aucun revenu sur cette période.', add: 'Ajouter un revenu' },
 };
 
-export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal }: Props) {
+export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal, onCategory }: Props) {
   const transactions = useStore((s) => s.transactions);
   const goals = useStore((s) => s.goals);
   const order = useStore((s) => s.settings.home);
@@ -144,8 +146,13 @@ export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal }: Prop
                       type="button"
                       style={{ '--tile': colorOf(s) } as CSSProperties}
                       className={`split__row${active === key ? ' is-on' : ''}`}
-                      aria-pressed={active === key}
-                      onClick={() => setActive(active === key ? null : key)}
+                      aria-haspopup="dialog"
+                      aria-current={active === key || undefined}
+                      onClick={() => {
+                        // The donut keeps the segment lit once the sheet closes.
+                        setActive(key);
+                        onCategory({ title: labelOf(s), kind, ids: s.id ? [s.id] : [] });
+                      }}
                     >
                       <CategoryIcon category={category} />
                       <span className="split__name">{labelOf(s)}</span>

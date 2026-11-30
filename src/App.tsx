@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { THEMES } from './ascii/themes';
 import { AsciiBackground } from './components/AsciiBackground';
 import { BottomNav, type Tab } from './components/BottomNav';
+import { CategoryEntries, type CategoryPick } from './components/CategoryEntries';
 import { CategoryForm } from './components/CategoryForm';
 import { Explosion } from './components/Explosion';
 import { GoalForm } from './components/GoalForm';
@@ -65,6 +66,7 @@ export function App() {
   const [catSheet, setCatSheet] = useState<{ kind: Kind; editing?: Category } | null>(null);
   const [goalSheet, setGoalSheet] = useState<{ editing?: Goal } | null>(null);
   const [recurringSheet, setRecurringSheet] = useState<{ editing?: Recurring } | null>(null);
+  const [entriesSheet, setEntriesSheet] = useState<CategoryPick | null>(null);
   const [blast, setBlast] = useState<{ key: number; goalId: string } | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const lastQuip = useRef<string>(undefined);
@@ -103,6 +105,8 @@ export function App() {
   const removeTransaction = (t: Transaction) => {
     deleteTransaction(t.id);
     setTxSheet(null);
+    // A sheet left open would cover the toast and its undo: the page behind a modal dialog is inert.
+    setEntriesSheet(null);
     notify('Opération supprimée', { label: 'Annuler', run: () => restoreTransaction(t) });
   };
 
@@ -115,6 +119,7 @@ export function App() {
         onAdd={(kind) => setTxSheet({ kind })}
         onSeeAll={() => go('history')}
         onGoal={(editing) => setGoalSheet({ editing })}
+        onCategory={setEntriesSheet}
       />
     ),
     history: () => (
@@ -122,6 +127,7 @@ export function App() {
         period={period}
         onPeriod={setPeriod}
         onOpen={openTransaction}
+        onCategory={setEntriesSheet}
         onGoal={(editing) => setGoalSheet({ editing })}
         onRecurring={(editing) => setRecurringSheet({ editing })}
       />
@@ -184,6 +190,17 @@ export function App() {
             setPeriod((p) => t.date.slice(0, p.length));
           }}
         />
+      </Sheet>
+
+      <Sheet open={entriesSheet !== null} title={entriesSheet?.title ?? ''} onClose={() => setEntriesSheet(null)}>
+        {entriesSheet && (
+          <CategoryEntries
+            {...entriesSheet}
+            period={period}
+            onOpen={openTransaction}
+            onRecurring={(editing) => setRecurringSheet({ editing })}
+          />
+        )}
       </Sheet>
 
       <Sheet

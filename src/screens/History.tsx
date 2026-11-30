@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { CategoryPick } from '../components/CategoryEntries';
 import { FlowChart } from '../components/FlowChart';
 import { GoalList } from '../components/GoalList';
 import { PeriodSwitcher } from '../components/PeriodSwitcher';
@@ -7,7 +8,7 @@ import { TransactionRow } from '../components/TransactionRow';
 import { type Period, dayLabel, periodLabel } from '../lib/dates';
 import { formatMoney, formatSigned } from '../lib/money';
 import { plannedEntries, sortRecurring } from '../lib/recurring';
-import { byCategory, foldSlices, groupByDay, inPeriod, matchesQuery, totals } from '../lib/stats';
+import { type Slice, byCategory, foldSlices, groupByDay, inPeriod, matchesQuery, totals } from '../lib/stats';
 import { categoryColor, useStore } from '../store/store';
 import type { Goal, Kind, Recurring, Transaction } from '../store/types';
 
@@ -17,9 +18,10 @@ interface Props {
   onOpen: (t: Transaction) => void;
   onGoal: (goal?: Goal) => void;
   onRecurring: (recurring?: Recurring) => void;
+  onCategory: (pick: CategoryPick) => void;
 }
 
-export function History({ period, onPeriod, onOpen, onGoal, onRecurring }: Props) {
+export function History({ period, onPeriod, onOpen, onGoal, onRecurring, onCategory }: Props) {
   const [view, setView] = useState<'entries' | 'goals' | 'flow'>('entries');
   const transactions = useStore((s) => s.transactions);
   const goals = useStore((s) => s.goals);
@@ -63,6 +65,7 @@ export function History({ period, onPeriod, onOpen, onGoal, onRecurring }: Props
     const slices = foldSlices(byCategory(scoped, flowKind));
     const sum = totals(scoped);
     const money = (minor: number) => formatMoney(minor, currency);
+    const labelOf = (s: Slice) => (s.id ? (byId.get(s.id)?.name ?? 'Sans catégorie') : 'Autres');
     return (
       <>
         {switcher}
@@ -92,8 +95,16 @@ export function History({ period, onPeriod, onOpen, onGoal, onRecurring }: Props
               caption={`${periodLabel(period)} · ${slices.length > 1 ? `${slices.length} catégories` : '1 catégorie'}`}
               categoryOf={(s) => (s.id ? byId.get(s.id) : undefined)}
               colorOf={(s) => categoryColor(s.id ? byId.get(s.id) : undefined)}
-              labelOf={(s) => (s.id ? (byId.get(s.id)?.name ?? 'Sans catégorie') : 'Autres')}
+              labelOf={labelOf}
               money={money}
+              onOpen={(s) =>
+                onCategory({
+                  title: labelOf(s),
+                  kind: flowKind,
+                  ids: s.id ? [s.id] : (s.folded ?? []),
+                  planned: true,
+                })
+              }
             />
           )}
           {upcoming > 0 && (
