@@ -4,7 +4,9 @@ import type { Backup } from './backup';
 import type { SheetImport } from './sheet';
 import { DEFAULT_CATEGORIES, DEFAULT_REMINDERS } from './defaults';
 import { migrate } from './migrations';
+import { safeStorage } from './storage';
 import type { MonthKey } from '../lib/dates';
+import { newId } from '../lib/id';
 import { dueEntries } from '../lib/recurring';
 import type { Category, Goal, Kind, Recurring, Settings, Transaction } from './types';
 
@@ -58,7 +60,7 @@ export const useStore = create<State & Actions>()(
 
       addTransaction: (t) =>
         set((s) => ({
-          transactions: [...s.transactions, { ...t, id: crypto.randomUUID(), createdAt: Date.now() }],
+          transactions: [...s.transactions, { ...t, id: newId(), createdAt: Date.now() }],
         })),
 
       updateTransaction: (id, patch) =>
@@ -78,7 +80,7 @@ export const useStore = create<State & Actions>()(
           return categoryId ? { transactions: [...s.transactions, { ...t, categoryId }] } : {};
         }),
 
-      addCategory: (c) => set((s) => ({ categories: [...s.categories, { ...c, id: crypto.randomUUID() }] })),
+      addCategory: (c) => set((s) => ({ categories: [...s.categories, { ...c, id: newId() }] })),
 
       updateCategory: (id, patch) =>
         set((s) => ({ categories: s.categories.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
@@ -90,14 +92,14 @@ export const useStore = create<State & Actions>()(
           recurring: s.recurring.map((r) => (r.categoryId === id ? { ...r, categoryId: fallbackId } : r)),
         })),
 
-      addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: crypto.randomUUID() }] })),
+      addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: newId() }] })),
 
       updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
 
       deleteGoal: (id) => set((s) => ({ goals: s.goals.filter((g) => g.id !== id) })),
 
       addRecurring: (r) => {
-        const id = crypto.randomUUID();
+        const id = newId();
         set((s) => ({ recurring: [...s.recurring, { ...r, id }] }));
         return id;
       },
@@ -114,7 +116,7 @@ export const useStore = create<State & Actions>()(
         set((s) => ({
           recurring,
           // Distinct stamps keep the order they were added in within a day.
-          transactions: [...s.transactions, ...entries.map((e, i) => ({ ...e, id: crypto.randomUUID(), createdAt: stamp + i }))],
+          transactions: [...s.transactions, ...entries.map((e, i) => ({ ...e, id: newId(), createdAt: stamp + i }))],
         }));
         return entries.length;
       },
@@ -133,7 +135,7 @@ export const useStore = create<State & Actions>()(
       name: 'kakuzu',
       version: 3,
       migrate,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeStorage(localStorage)),
       // A state saved before goals existed has none: the default merge keeps the empty list.
       partialize: ({ categories, transactions, goals, recurring, settings }) => ({ categories, transactions, goals, recurring, settings }),
     },

@@ -25,6 +25,8 @@ describe('readAmount', () => {
     expect(readAmount('-1 234,56 €')).toBe(123456);
     expect(readAmount('1.234,5')).toBe(123450);
     expect(readAmount('0.30000000000000004')).toBe(30);
+    expect(readAmount('7.0000000000000007E-2')).toBe(7);
+    expect(readAmount('-1.5E3')).toBe(150000);
   });
 
   it('refuses zero and text', () => {

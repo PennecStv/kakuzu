@@ -1,4 +1,5 @@
 import type { DayKey } from '../lib/dates';
+import { newId } from '../lib/id';
 import { MAX_AMOUNT, SCALE } from '../lib/money';
 import type { Sheet } from '../lib/xlsx';
 import type { Category, Kind, Transaction } from './types';
@@ -49,7 +50,9 @@ export function readAmount(text: string): number | null {
   const t = text.replace(/[^\d,.]/g, '');
   // The last separator is the decimal one, the others group thousands.
   const point = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
-  const value = point < 0 ? Number(t) : Number(`${t.slice(0, point).replace(/[,.]/g, '')}.${t.slice(point + 1)}`);
+  const plain = point < 0 ? Number(t) : Number(`${t.slice(0, point).replace(/[,.]/g, '')}.${t.slice(point + 1)}`);
+  // Excel stores some small numbers as "7.0000000000000007E-2".
+  const value = /^-?\d+(\.\d+)?E[+-]?\d+$/i.test(text.trim()) ? Math.abs(Number(text)) : plain;
   const minor = Math.round(value * SCALE);
   return Number.isFinite(minor) && minor > 0 && minor <= MAX_AMOUNT ? minor : null;
 }
@@ -101,12 +104,12 @@ export function readSheets(sheets: Sheet[], existing: Category[], now = Date.now
       const key = `${kind}:${norm(name)}`;
       let target = known.get(key);
       if (!target) {
-        target = { id: crypto.randomUUID(), kind, name, icon: 'tag', color: (existing.length + categories.length) % 8 };
+        target = { id: newId(), kind, name, icon: 'tag', color: (existing.length + categories.length) % 8 };
         categories.push(target);
         known.set(key, target);
       }
       transactions.push({
-        id: crypto.randomUUID(),
+        id: newId(),
         kind,
         amount: minor,
         categoryId: target.id,
