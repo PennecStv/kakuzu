@@ -60,7 +60,7 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
       setError('Donnez un nom à la catégorie.');
       return;
     }
-    const limit = budget.trim() ? parseAmount(budget, currency) : null;
+    const limit = budget.trim() ? parseAmount(budget, currency, editing?.budget) : null;
     if (budget.trim() && limit === null) {
       setError('Budget invalide.');
       return;
@@ -84,7 +84,7 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
               setError('');
             }}
             maxLength={24}
-            autoFocus={!editing}
+            data-autofocus={editing ? undefined : ''}
           />
         </label>
       </div>
@@ -138,7 +138,7 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
             Les opérations de « {editing.name} » passeront dans « {fallback.name} ».
           </p>
           <div className="form__actions">
-            <button type="button" className="button" onClick={() => setConfirming(false)}>
+            <button type="button" className="button" autoFocus onClick={() => setConfirming(false)}>
               Annuler
             </button>
             <button

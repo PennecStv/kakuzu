@@ -39,11 +39,13 @@ export function TransactionForm({ editing, kind: initialKind = 'expense', day, o
   const choices = categoriesOf(categories, kind);
   const selected = choices.find((c) => c.id === categoryId) ?? choices[0];
 
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const minor = parseAmount(amount, currency);
+    const minor = parseAmount(amount, currency, editing?.amount);
     if (minor === null) {
       setError('Montant invalide.');
+      // The button sticks to the bottom: the field and its message can be scrolled out of sight.
+      e.currentTarget.querySelector<HTMLInputElement>('.amount input')?.focus();
       return;
     }
     if (!selected) {
@@ -88,7 +90,7 @@ export function TransactionForm({ editing, kind: initialKind = 'expense', day, o
           }}
           aria-invalid={error !== ''}
           aria-describedby="amount-error"
-          autoFocus={!editing}
+          data-autofocus={editing ? undefined : ''}
         />
         <span className="amount__currency">{currencySymbol(currency)}</span>
       </label>

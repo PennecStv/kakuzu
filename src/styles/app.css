@@ -1303,6 +1303,16 @@
   display: none;
 }
 
+/* The message sits on the buttons, which stick to the bottom of a long form: it sticks above them. */
+.form:last-child > .form__error:has(+ .form__actions) {
+  position: sticky;
+  z-index: 1;
+  bottom: 56px;
+  margin-bottom: -14px;
+  padding: 8px 0;
+  background: var(--surface-solid);
+}
+
 .form__actions {
   display: flex;
   gap: 10px;
@@ -1312,8 +1322,8 @@
   flex: 1;
 }
 
-/* A long form scrolls under its buttons: saving never takes a trip to its end. */
-.form:last-child > .form__actions {
+/* A long form scrolls under its buttons, or the question they ask: neither takes a trip to its end. */
+.form:last-child > :is(.form__actions, .confirm) {
   /* Reaches over the panel's bottom padding, where the form would show under the buttons. */
   --under: calc(var(--safe-bottom) + 20px);
   position: sticky;

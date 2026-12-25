@@ -48,7 +48,7 @@ export function GoalForm({ editing, onDone }: Props) {
       setError('Donnez un nom à l’objectif.');
       return;
     }
-    const minor = parseAmount(target, currency);
+    const minor = parseAmount(target, currency, editing?.target);
     if (minor === null) {
       setError('Montant visé invalide.');
       return;
@@ -106,7 +106,7 @@ export function GoalForm({ editing, onDone }: Props) {
             }}
             maxLength={32}
             placeholder="PC neuf, Livret A"
-            autoFocus={!editing}
+            data-autofocus={editing ? undefined : ''}
           />
         </label>
 
@@ -143,7 +143,7 @@ export function GoalForm({ editing, onDone }: Props) {
           <div className="confirm">
             <p>Supprimer l’objectif « {editing.name} » ?</p>
             <div className="form__actions">
-              <button type="button" className="button" onClick={() => setConfirming(false)}>
+              <button type="button" className="button" autoFocus onClick={() => setConfirming(false)}>
                 Annuler
               </button>
               <button
