@@ -128,6 +128,7 @@ export function dayLabel(day: DayKey, now: DayKey = today()): string {
   const yesterday = parseDay(now);
   yesterday.setDate(yesterday.getDate() - 1);
   if (day === toDayKey(yesterday)) return 'Hier';
-  const label = dayFormat.format(parseDay(day));
+  // Two years can show the same day: name the year when it is not the current one.
+  const label = day.slice(0, 4) === now.slice(0, 4) ? dayFormat.format(parseDay(day)) : fullDay(day);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
