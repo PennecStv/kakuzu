@@ -50,13 +50,15 @@ src/
 - Dark only: near-black navy surfaces, the ASCII scene stays behind and dimmed so text keeps a 4.5:1 contrast.
 - Monospace everywhere (Geist Mono). The header title is the wordmark (`components/Wordmark.tsx`): a still K in ASCII art in the accent, then "aku乙u" in heavy Geist Mono, the z swapped for the kanji 乙 (drawn as SVG so its weight matches on every phone), over a stroke of the accent behind the foot of the letters. `docs/wordmark-*.png` are its static copies for the README.
 - Icons are Lucide line icons. Lucide has none of the theme animals, so `components/ThemeIcon.tsx` draws them on its 24 px grid with its 2 px stroke; a new icon follows the same grid. No kanji as icons, no emoji in the UI.
-- Each animal theme in `src/ascii/themes.ts` sets the accent: buttons, income figures, the income line, the wordmark's K. Category colors do not follow the theme (shades of one hue were too hard to tell apart): a category is a slot of the validated palette in `tokens.css` or a `#rrggbb` the user picked (four extra presets or the system picker), and the color follows the category, never its rank. Theme changes happen in Réglages only. Its `still` lines are the animal drawn still, in the accent, over an empty state.
+- Each animal theme in `src/ascii/themes.ts` sets the accent: buttons, income figures, the income line, the wordmark's K. Category colors do not follow the theme (shades of one hue were too hard to tell apart): a category is a slot of the validated palette in `tokens.css` or a `#rrggbb` the user picked (four extra presets or the color field), and the color follows the category, never its rank. The form picks it in the app, never with the system picker: twelve presets, then `components/ColorField.tsx` (a plane of shades and a hue bar, HSV math in `src/lib/color.ts`). Theme changes happen in Réglages only. Its `still` lines are the animal drawn still, in the accent, over an empty state.
 - No native `<select>` and no native date input: pickers use `components/Dropdown.tsx`, dates `components/DatePicker.tsx` (a calendar in a sheet over the form, Monday first), which keep the app's look on Android. A sheet opened from another one closes alone: `Sheet` stops React from passing `close` up.
 - Sheets carry the theme accent on their top edge and grow or shrink with their content: `Sheet` copies the body's height in px onto a box that transitions it, auto cannot.
 - No gradients on text, no glow on everything, no purple-to-pink hero, no card-in-card-in-card. Hairline borders, flat fills, generous spacing.
-- Touch targets ≥ 44 px. Everything reachable with one thumb: primary actions at the bottom.
+- Touch targets ≥ 44 px. Everything reachable with one thumb: adding an entry is the + of the bar, and the buttons of a sheet's form stick to its bottom. A button that adds to a list (category, goal, recurring entry) sits above the list, never after it: a long list would push it out of reach.
 - Respect `prefers-reduced-motion`: the scene renders still frames and tabs switch without the slide.
 - Cards, lists and charts come in once when they mount (the entrances block at the end of `app.css`: opacity, transform and stroke dashes only). The Animations switch in Réglages (`settings.motion`) puts `.is-still` on `.app`, which drops them with the scene, the flow's moving band and the shine that runs across the share saved of each goal.
+- Cash-flow (`screens/Flow.tsx`) is a page of its own, opened from the top of Suivi: same background, no bottom bar, so its button is not mistaken for the +. It pushes a history entry, so the system back gesture closes it, after any sheet over it; `MainActivity` hands Android's back to the WebView's history.
+- The home header is the wordmark alone, small and centered, to leave the height to the figures.
 - Switching tabs slides the pages: the one going out is pinned where it was on screen, the one coming in enters from the side of its tab in the bar. Pages stay in tab order in the DOM so React never moves or remounts them.
 
 ### Copy
@@ -75,6 +77,7 @@ src/
 
 ### Money over time
 
+- The page follows a new entry: to its period, in the unit picked, and to its side (expenses or income) in the split and the flow. In day view a new entry starts on the day shown. A period left on the current day, month or year moves on with it when the app comes back to the foreground.
 - The balance carries over by default (`settings.carryOver`): a period opens with what every earlier entry left, deficits included.
 - A recurring entry adds a normal entry dated the 1st of each month, when the app opens or comes back to the foreground, months missed included. Its `next` month moves on as soon as it is added, so a month never gets it twice; editing it changes the months to come only. The Chaque mois switch of a new entry starts one: the entry is its first month, the next comes on the 1st of the month after.
 - The store is at version 3: a new persisted field gets a default in `src/store/migrations.ts` and a check in `src/store/backup.ts`.

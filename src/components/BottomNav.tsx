@@ -11,11 +11,13 @@ const TABS: { id: Tab; Icon: LucideIcon; label: string }[] = [
 
 interface Props {
   tab: Tab;
+  /** Slid out of the screen, on a page that is not a tab. */
+  hidden: boolean;
   onChange: (tab: Tab) => void;
   onAdd: () => void;
 }
 
-export function BottomNav({ tab, onChange, onAdd }: Props) {
+export function BottomNav({ tab, hidden, onChange, onAdd }: Props) {
   const item = (t: (typeof TABS)[number]) => (
     <button
       key={t.id}
@@ -30,7 +32,7 @@ export function BottomNav({ tab, onChange, onAdd }: Props) {
   );
 
   return (
-    <nav className="nav" aria-label="Navigation principale">
+    <nav className={`nav${hidden ? ' is-off' : ''}`} aria-label="Navigation principale" inert={hidden}>
       {TABS.slice(0, 2).map(item)}
       <button type="button" className="nav__add" onClick={onAdd} aria-label="Ajouter une opération">
         <Plus aria-hidden="true" />

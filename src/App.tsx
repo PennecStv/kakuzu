@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { THEMES } from './ascii/themes';
 import { AsciiBackground } from './components/AsciiBackground';
 import { BottomNav, type Tab } from './components/BottomNav';
@@ -13,28 +14,33 @@ import { TransactionForm } from './components/TransactionForm';
 import { Wordmark } from './components/Wordmark';
 import { goalReminders } from './lib/goals';
 import { canNotify, scheduleReminders } from './native/notifications';
-import { monthOf, today } from './lib/dates';
+import { monthOf, today, unitOf } from './lib/dates';
 import { formatMoney } from './lib/money';
 import { pickQuip } from './lib/quips';
 import { Categories } from './screens/Categories';
+import { Flow } from './screens/Flow';
 import { History } from './screens/History';
 import { Home } from './screens/Home';
 import { Settings } from './screens/Settings';
 import { useStore } from './store/store';
 import type { Category, Goal, Kind, Recurring, Transaction } from './store/types';
 
-const TITLES: Record<Exclude<Tab, 'home'>, string> = {
+/** The tabs, and cash-flow: a page opened from Suivi, without the bar. */
+type Page = Tab | 'flow';
+
+const TITLES: Record<Exclude<Page, 'home'>, string> = {
   history: 'Suivi',
+  flow: 'Cash-flow',
   categories: 'Catégories',
   settings: 'Réglages',
 };
 
-/** The tabs as the bar lays them out: a page slides in from the side of its tab. */
-const TAB_ORDER: Tab[] = ['home', 'history', 'categories', 'settings'];
+/** The tabs as the bar lays them out, cash-flow after the one it opens from: a page slides in from its side. */
+const PAGE_ORDER: Page[] = ['home', 'history', 'flow', 'categories', 'settings'];
 
 /** The page sliding out, pinned where it was on screen while the next one slides in. */
 interface Leaving {
-  tab: Tab;
+  tab: Page;
   back: boolean;
   top: number;
   left: number;
@@ -58,10 +64,13 @@ export function App() {
     scheduleReminders(planned).catch(() => undefined);
   }, [goals, reminders, currency]);
 
-  const [tab, setTab] = useState<Tab>('home');
+  // The history entry of cash-flow outlives a reload.
+  const [tab, setTab] = useState<Page>(() => (history.state === 'flow' ? 'flow' : 'home'));
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const pages = useRef<HTMLElement>(null);
   const [period, setPeriod] = useState(() => monthOf(today()));
+  // Shared by the split of the home and cash-flow, so a new entry can bring up the side it is on.
+  const [kind, setKind] = useState<Kind>('expense');
   const [txSheet, setTxSheet] = useState<{ editing?: Transaction; kind?: Kind } | null>(null);
   const [catSheet, setCatSheet] = useState<{ kind: Kind; editing?: Category } | null>(null);
   const [goalSheet, setGoalSheet] = useState<{ editing?: Goal } | null>(null);
@@ -84,21 +93,48 @@ export function App() {
       if (added) notify(added > 1 ? `${added} opérations récurrentes ajoutées` : '1 opération récurrente ajoutée');
     };
     post();
+    let seen = today();
     // A phone can keep the app in the background for days, across the start of a month.
-    const onShow = () => document.visibilityState === 'visible' && post();
+    const onShow = () => {
+      if (document.visibilityState !== 'visible') return;
+      post();
+      const was = seen;
+      seen = today();
+      // A page left on the current day, month or year moves on with it; one picked in the past stays.
+      setPeriod((p) => (was.startsWith(p) ? seen.slice(0, p.length) : p));
+    };
     document.addEventListener('visibilitychange', onShow);
     return () => document.removeEventListener('visibilitychange', onShow);
   }, [postRecurring, notify]);
 
-  const go = (next: Tab) => {
+  const go = (next: Page) => {
     const box = pages.current?.getBoundingClientRect();
     if (next !== tab && box && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const back = TAB_ORDER.indexOf(next) < TAB_ORDER.indexOf(tab);
+      const back = PAGE_ORDER.indexOf(next) < PAGE_ORDER.indexOf(tab);
       setLeaving({ tab, back, top: box.top, left: box.left, width: box.width });
     }
     setTab(next);
     window.scrollTo({ top: 0 });
   };
+
+  // The system back gesture leaves cash-flow like its arrow does.
+  const openFlow = () => {
+    history.pushState('flow', '');
+    go('flow');
+  };
+  const onPop = useEffectEvent((e: PopStateEvent) => {
+    const sheets = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+    if (tab === 'flow' && sheets.length > 0) {
+      // Back closes what is over the page first.
+      sheets.forEach((s) => s.close());
+      history.pushState('flow', '');
+    } else go(e.state === 'flow' ? 'flow' : 'history');
+  });
+  useEffect(() => {
+    const listener = (e: PopStateEvent) => onPop(e);
+    window.addEventListener('popstate', listener);
+    return () => window.removeEventListener('popstate', listener);
+  }, []);
 
   const openTransaction = (t?: Transaction) => setTxSheet({ editing: t });
 
@@ -110,7 +146,7 @@ export function App() {
     notify('Opération supprimée', { label: 'Annuler', run: () => restoreTransaction(t) });
   };
 
-  const screens: Record<Tab, () => ReactNode> = {
+  const screens: Record<Page, () => ReactNode> = {
     home: () => (
       <Home
         period={period}
@@ -120,6 +156,8 @@ export function App() {
         onSeeAll={() => go('history')}
         onGoal={(editing) => setGoalSheet({ editing })}
         onCategory={setEntriesSheet}
+        kind={kind}
+        onKind={setKind}
       />
     ),
     history: () => (
@@ -127,9 +165,18 @@ export function App() {
         period={period}
         onPeriod={setPeriod}
         onOpen={openTransaction}
-        onCategory={setEntriesSheet}
         onGoal={(editing) => setGoalSheet({ editing })}
+        onFlow={openFlow}
+      />
+    ),
+    flow: () => (
+      <Flow
+        period={period}
+        onPeriod={setPeriod}
+        kind={kind}
+        onKind={setKind}
         onRecurring={(editing) => setRecurringSheet({ editing })}
+        onCategory={setEntriesSheet}
       />
     ),
     categories: () => <Categories period={period} onEdit={(kind, editing) => setCatSheet({ kind, editing })} />,
@@ -142,9 +189,9 @@ export function App() {
 
       {/* is-still drops the entrances of cards and charts along with the scene. */}
       <div className={motion ? 'app' : 'app is-still'}>
-        {/* Pages stay in tab order in the DOM: moving a node would restart its animations and drop focus. */}
+        {/* Pages stay in order in the DOM: moving a node would restart its animations and drop focus. */}
         <main ref={pages}>
-          {TAB_ORDER.filter((t) => t === tab || t === leaving?.tab).map((t) => {
+          {PAGE_ORDER.filter((t) => t === tab || t === leaving?.tab).map((t) => {
             const out = t !== tab && leaving;
             const slide = out ? `page--leaving page--to-${out.back ? 'right' : 'left'}` : leaving ? `page--from-${leaving.back ? 'left' : 'right'}` : '';
             return (
@@ -155,7 +202,12 @@ export function App() {
                 inert={Boolean(out)}
                 onAnimationEnd={(e) => out && e.target === e.currentTarget && setLeaving(null)}
               >
-                <header className="top">
+                <header className={t === 'home' ? 'top top--home' : 'top'}>
+                  {t === 'flow' && (
+                    <button type="button" className="icon-button" onClick={() => history.back()} aria-label="Retour au suivi">
+                      <ChevronLeft aria-hidden="true" />
+                    </button>
+                  )}
                   <h1>{t === 'home' ? <Wordmark /> : TITLES[t]}</h1>
                 </header>
                 <div className="screen">{screens[t]()}</div>
@@ -165,7 +217,7 @@ export function App() {
         </main>
       </div>
 
-      <BottomNav tab={tab} onChange={go} onAdd={() => openTransaction()} />
+      <BottomNav tab={tab === 'flow' ? 'history' : tab} hidden={tab === 'flow'} onChange={go} onAdd={() => openTransaction()} />
 
       <Sheet
         open={txSheet !== null}
@@ -176,6 +228,7 @@ export function App() {
           key={txSheet?.editing?.id ?? `new-${txSheet?.kind ?? 'expense'}`}
           editing={txSheet?.editing}
           kind={txSheet?.kind}
+          day={unitOf(period) === 'day' ? period : undefined}
           onDelete={removeTransaction}
           onSaved={(t) => {
             if (txSheet?.editing) notify('Opération modifiée');
@@ -188,6 +241,7 @@ export function App() {
             setTxSheet(null);
             // Follow the entry to its period, in the unit already picked.
             setPeriod((p) => t.date.slice(0, p.length));
+            setKind(t.kind);
           }}
         />
       </Sheet>
@@ -245,9 +299,12 @@ export function App() {
           <RecurringForm
             key={recurringSheet.editing?.id ?? 'new'}
             editing={recurringSheet.editing}
-            onDone={(message) => {
+            onDone={(message, added) => {
               setRecurringSheet(null);
               notify(message);
+              if (!added) return;
+              setPeriod((p) => `${added.month}-01`.slice(0, p.length));
+              setKind(added.kind);
             }}
           />
         )}

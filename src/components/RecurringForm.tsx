@@ -9,7 +9,8 @@ import { Segmented } from './Segmented';
 interface Props {
   /** Absent for a new recurring entry. */
   editing?: Recurring;
-  onDone: (message: string) => void;
+  /** `added` is a new recurring entry: its kind and first month. */
+  onDone: (message: string, added?: { kind: Kind; month: MonthKey }) => void;
 }
 
 export function RecurringForm({ editing, onDone }: Props) {
@@ -50,7 +51,8 @@ export function RecurringForm({ editing, onDone }: Props) {
       return;
     }
     addRecurring({ ...fields, next: start });
-    onDone(postRecurring(thisMonth) ? `Opération récurrente créée et ajoutée en ${monthLabel(thisMonth)}` : 'Opération récurrente créée');
+    const posted = postRecurring(thisMonth);
+    onDone(posted ? `Opération récurrente créée et ajoutée en ${monthLabel(thisMonth)}` : 'Opération récurrente créée', { kind, month: start });
   };
 
   return (

@@ -44,7 +44,7 @@ Les applis de budget gratuites affichent une pub à chaque ouverture. Kakuzu fai
 
 - **Ajout en trois gestes** : le bouton `+` ouvre une feuille avec le pavé numérique déjà ouvert, on choisit la catégorie et on valide.
 - **Un message à chaque ajout** : vert pour un revenu (« Racks on racks on racks... »), rouge pour une dépense (« Not stonks... »).
-- **Couleurs de catégorie libres** : douze couleurs bien distinctes, ou n'importe quelle couleur avec la pipette.
+- **Couleurs de catégorie libres** : douze couleurs bien distinctes, ou n'importe quelle autre dans la palette intégrée à l'appli : une zone de nuances et une barre de teintes.
 - **Courbe sur six mois** : revenus et dépenses mois par mois, jusqu'au mois affiché. Glisser le doigt sur la courbe lit un autre mois.
 - **Annuler une suppression** : chaque suppression propose « Annuler » pendant cinq secondes.
 - **Camembert lisible** : six parts au plus, la fin de liste est regroupée dans « Autres ». Toucher une part, ou sa ligne, affiche son montant au centre.
@@ -53,7 +53,7 @@ Les applis de budget gratuites affichent une pub à chaque ouverture. Kakuzu fai
 - **Objectifs** : « PC neuf », « Livret A 500 € » ; on verse ou retire à la main, sans toucher au solde. Une date butoir facultative fait passer l'objectif en rouge quand elle approche et qu'il n'est pas atteint ; l'application Android envoie aussi un rappel si les notifications sont activées.
 - **Report du solde** : ce qui reste à la fin d'un mois, même négatif, ouvre le mois suivant. Activé par défaut, il se coupe dans les réglages.
 - **Opérations récurrentes** : un salaire, un loyer, un abonnement s'ajoutent seuls le 1er de chaque mois, et se modifient ensuite comme les autres opérations. Le bouton « Chaque mois » d'une nouvelle opération en fait une, reprise le 1er du mois suivant. Les mois manqués pendant que l'appli était fermée sont rattrapés à l'ouverture.
-- **Cash-flow** : un diagramme de flux, du total de la période en haut vers chaque catégorie, un ruban aussi épais que sa part. Il bascule entre dépenses et revenus, les rubans se redessinent, une bande de couleur descend le long de chacun. Un mois à venir compte déjà les opérations récurrentes qu'il recevra.
+- **Cash-flow** : une page à part, ouverte depuis le haut du suivi, sans la barre du bas. Un diagramme de flux, du total de la période en haut vers chaque catégorie, un ruban aussi épais que sa part. Il bascule entre dépenses et revenus, les rubans se redessinent, une bande de couleur descend le long de chacun. Un mois à venir compte déjà les opérations récurrentes qu'il recevra.
 - **Détail par catégorie** : un tap sur une catégorie, dans la liste sous le camembert ou dans le diagramme de flux, ouvre ses opérations de la période, jour par jour. « Autres » regroupe celles des petites catégories.
 - **Notifications** : l'interrupteur à la cloche des réglages déplie le délai d'alerte. L'objectif pas encore atteint passe en rouge ce jour-là et, dans l'APK Android, un rappel arrive à l'heure choisie.
 - **Glissement entre les onglets** : la page entre du côté de son onglet dans la barre du bas.
