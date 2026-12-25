@@ -5,7 +5,7 @@ import { Dropdown } from '../components/Dropdown';
 import { ThemeIcon } from '../components/ThemeIcon';
 import { decodeCsv, parseCsv, toCsv } from '../lib/csv';
 import { currencySymbol } from '../lib/money';
-import { today } from '../lib/dates';
+import { monthOf, today } from '../lib/dates';
 import { readXlsx } from '../lib/xlsx';
 import { type Backup, readBackup } from '../store/backup';
 import { allowNotifications, canNotify } from '../native/notifications';
@@ -99,6 +99,7 @@ export function Settings({ notify }: { notify: (text: string) => void }) {
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const importBackup = useStore((s) => s.importBackup);
+  const postRecurring = useStore((s) => s.postRecurring);
   const importSheet = useStore((s) => s.importSheet);
   const reset = useStore((s) => s.reset);
   const file = useRef<HTMLInputElement>(null);
@@ -351,6 +352,8 @@ export function Settings({ notify }: { notify: (text: string) => void }) {
                   className="button button--danger"
                   onClick={() => {
                     importBackup(pending);
+                    // An old file owes the months since: without this they would wait for the app to come back to the front.
+                    postRecurring(monthOf(today()));
                     notify(`${pending.transactions.length} opérations importées`);
                     setPending(null);
                   }}
