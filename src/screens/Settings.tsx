@@ -8,23 +8,12 @@ import { currencySymbol } from '../lib/money';
 import { monthOf, today } from '../lib/dates';
 import { readXlsx } from '../lib/xlsx';
 import { type Backup, readBackup } from '../store/backup';
+import { saveFile } from '../native/files';
 import { allowNotifications, canNotify } from '../native/notifications';
 import { CURRENCIES, REMINDER_DAYS, REMINDER_HOURS, homeOrder } from '../store/defaults';
 import { type SheetImport, readSheets } from '../store/sheet';
 import { useStore } from '../store/store';
 import type { HomeCard } from '../store/types';
-
-function download(name: string, type: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  // Safari and Firefox read the URL after the click returns: revoke it later.
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 const CARD_NAMES: Record<HomeCard, string> = {
   balance: 'Solde',
@@ -110,6 +99,14 @@ export function Settings({ notify }: { notify: (text: string) => void }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [pending, setPending] = useState<ReturnType<typeof readBackup> | null>(null);
 
+  const save = async (name: string, type: string, content: string) => {
+    try {
+      if (await saveFile(name, type, content)) notify('Fichier enregistré');
+    } catch {
+      notify('Export impossible. Choisissez un autre dossier.');
+    }
+  };
+
   const exportJson = () => {
     const { categories, transactions, goals, recurring } = useStore.getState();
     const backup: Backup = {
@@ -122,13 +119,13 @@ export function Settings({ notify }: { notify: (text: string) => void }) {
       recurring,
       settings,
     };
-    download(`kakuzu-${today()}.json`, 'application/json', JSON.stringify(backup, null, 2));
+    void save(`kakuzu-${today()}.json`, 'application/json', JSON.stringify(backup, null, 2));
   };
 
   const exportCsv = () => {
     const { categories, transactions } = useStore.getState();
     // The BOM makes Excel read the file as UTF-8.
-    download(`kakuzu-${today()}.csv`, 'text/csv;charset=utf-8', `\ufeff${toCsv(transactions, categories, settings.currency)}`);
+    void save(`kakuzu-${today()}.csv`, 'text/csv', `\ufeff${toCsv(transactions, categories, settings.currency)}`);
   };
 
   const importJson = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -356,6 +353,8 @@ export function Settings({ notify }: { notify: (text: string) => void }) {
                     postRecurring(monthOf(today()));
                     notify(`${pending.transactions.length} opérations importées`);
                     setPending(null);
+                    // Read against the categories just replaced.
+                    setPendingSheet(null);
                   }}
                 >
                   Remplacer
@@ -433,6 +432,7 @@ export function Settings({ notify }: { notify: (text: string) => void }) {
                 onClick={() => {
                   reset();
                   setConfirmReset(false);
+                  setPendingSheet(null);
                   notify('Données effacées');
                 }}
               >

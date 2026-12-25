@@ -22,6 +22,7 @@ import { Flow } from './screens/Flow';
 import { History } from './screens/History';
 import { Home } from './screens/Home';
 import { Settings } from './screens/Settings';
+import { onSaveError } from './store/storage';
 import { useStore } from './store/store';
 import type { Category, Goal, Kind, Recurring, Transaction } from './store/types';
 
@@ -45,6 +46,13 @@ interface Leaving {
   top: number;
   left: number;
   width: number;
+}
+
+/** Closes the sheet on top, the one holding the focus. False when none is open. */
+function closeTopSheet(): boolean {
+  const top = document.activeElement?.closest<HTMLDialogElement>('dialog[open]') ?? document.querySelector<HTMLDialogElement>('dialog[open]');
+  top?.close();
+  return Boolean(top);
 }
 
 export function App() {
@@ -87,6 +95,18 @@ export function App() {
     document.documentElement.style.setProperty('--accent', THEMES[theme].accent);
   }, [theme]);
 
+  // Before the effect that adds the recurring entries: its write can be the one that fails.
+  useEffect(() => onSaveError(() => notify('Stockage plein : la dernière modification sera perdue à la fermeture. Exportez une sauvegarde.')), [notify]);
+
+  useEffect(() => {
+    // The app open twice: without this, each copy would write its own state over the other's.
+    const onOther = (e: StorageEvent) => {
+      if (e.key === useStore.persist.getOptions().name) void useStore.persist.rehydrate();
+    };
+    window.addEventListener('storage', onOther);
+    return () => window.removeEventListener('storage', onOther);
+  }, []);
+
   useEffect(() => {
     const post = () => {
       const added = postRecurring(monthOf(today()));
@@ -123,17 +143,25 @@ export function App() {
     go('flow');
   };
   const onPop = useEffectEvent((e: PopStateEvent) => {
-    const sheets = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
-    if (tab === 'flow' && sheets.length > 0) {
-      // Back closes what is over the page first.
-      sheets.forEach((s) => s.close());
+    // Back closes what is over the page first.
+    if (tab === 'flow' && closeTopSheet()) {
       history.pushState('flow', '');
-    } else go(e.state === 'flow' ? 'flow' : 'history');
+      return;
+    }
+    go(e.state === 'flow' ? 'flow' : 'history');
+    // The arrow that had the focus is gone: back to the row that opened the page.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.door')?.focus({ preventScroll: true }));
   });
   useEffect(() => {
     const listener = (e: PopStateEvent) => onPop(e);
+    // Sent by MainActivity before it goes back: preventing it keeps the page.
+    const onAndroidBack = (e: Event) => closeTopSheet() && e.preventDefault();
     window.addEventListener('popstate', listener);
-    return () => window.removeEventListener('popstate', listener);
+    window.addEventListener('androidback', onAndroidBack);
+    return () => {
+      window.removeEventListener('popstate', listener);
+      window.removeEventListener('androidback', onAndroidBack);
+    };
   }, []);
 
   const openTransaction = (t?: Transaction) => setTxSheet({ editing: t });
@@ -204,7 +232,7 @@ export function App() {
               >
                 <header className={t === 'home' ? 'top top--home' : 'top'}>
                   {t === 'flow' && (
-                    <button type="button" className="icon-button" onClick={() => history.back()} aria-label="Retour au suivi">
+                    <button type="button" className="icon-button" autoFocus onClick={() => history.back()} aria-label="Retour au suivi">
                       <ChevronLeft aria-hidden="true" />
                     </button>
                   )}
