@@ -68,9 +68,15 @@
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
+  gap: 8px;
+  min-height: 44px;
   margin-bottom: 4px;
+}
+
+.top--home {
+  justify-content: center;
+  min-height: 0;
+  margin-bottom: 12px;
 }
 
 .top h1 {
@@ -82,8 +88,8 @@
 
 /* The K and the letters are sized from one value so they keep their proportions. */
 .wordmark {
-  --size: 38px;
-  display: inline-flex;
+  --size: 26px;
+  display: flex;
   align-items: flex-end;
 }
 
@@ -863,6 +869,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 48px;
   padding: 0 18px;
   border: 1px solid var(--hairline-strong);
@@ -884,6 +891,46 @@
 
 .button--wide {
   width: 100%;
+}
+
+.button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A row that opens a page. */
+.door {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.door:active {
+  background: var(--surface-raised);
+}
+
+.door > span {
+  flex: 1;
+}
+
+.door small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.door svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-3);
+}
+
+.door svg:first-child {
+  color: var(--accent);
 }
 
 .button:active {
@@ -1256,6 +1303,16 @@
   display: none;
 }
 
+/* The message sits on the buttons, which stick to the bottom of a long form: it sticks above them. */
+.form:last-child > .form__error:has(+ .form__actions) {
+  position: sticky;
+  z-index: 1;
+  bottom: 56px;
+  margin-bottom: -14px;
+  padding: 8px 0;
+  background: var(--surface-solid);
+}
+
 .form__actions {
   display: flex;
   gap: 10px;
@@ -1263,6 +1320,18 @@
 
 .form__actions .button {
   flex: 1;
+}
+
+/* A long form scrolls under its buttons, or the question they ask: neither takes a trip to its end. */
+.form:last-child > :is(.form__actions, .confirm) {
+  /* Reaches over the panel's bottom padding, where the form would show under the buttons. */
+  --under: calc(var(--safe-bottom) + 20px);
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--under));
+  margin-bottom: calc(-1 * var(--under));
+  padding: 8px 0 var(--under);
+  background: var(--surface-solid);
 }
 
 .field {
@@ -1482,55 +1551,106 @@
 }
 
 .swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
 }
 
-.swatches button,
-.swatches__custom {
-  width: 36px;
-  height: 36px;
+.swatches button {
+  height: 44px;
   border: 2px solid transparent;
-  border-radius: 50%;
-  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
-.swatches button.is-on,
-.swatches__custom.is-on {
+.swatches button.is-on {
   border-color: var(--ink);
 }
 
-/* Any other color: the system color picker, opened by tapping the pipette. */
-.swatches__custom {
+/* The tile of the category as it will show, next to its name. */
+.cat-name {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.cat-name .cat-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.color {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+/* White to the hue from left to right, down to black. */
+.color__plane {
   position: relative;
-  display: grid;
-  place-items: center;
-  border-color: var(--hairline-strong);
-  background: var(--surface-raised);
-  color: var(--ink-2);
+  height: 136px;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, hsl(var(--hue) 100% 50%));
+  touch-action: none;
+  cursor: crosshair;
 }
 
-.swatches__custom svg {
-  width: 16px;
-  height: 16px;
-}
-
-.swatches__custom.is-on svg {
-  color: var(--bg);
-}
-
-.swatches__custom input {
+.color__thumb {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  outline: 1px solid var(--bg);
+  background: var(--picked);
+  pointer-events: none;
+}
+
+.field .color__hue {
+  appearance: none;
+  height: 44px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 
-.swatches__custom:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+.color__hue::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.color__hue::-moz-range-track {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.color__hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -4px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  outline: 1px solid var(--bg);
+  background: hsl(var(--hue) 100% 50%);
+}
+
+.color__hue::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  outline: 1px solid var(--bg);
+  background: hsl(var(--hue) 100% 50%);
 }
 
 .confirm p {
@@ -1625,6 +1745,15 @@
   background: rgba(7, 11, 20, 0.92);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.3s;
+}
+
+/* The add button sticks out of the bar: 24px more takes it off screen too. */
+.nav.is-off {
+  visibility: hidden;
+  transform: translate(-50%, calc(100% + 24px));
 }
 
 .nav__item {

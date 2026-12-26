@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { monthLabel, monthOf, shiftMonth, today } from '../lib/dates';
+import { type DayKey, monthLabel, monthOf, shiftMonth, today } from '../lib/dates';
 import { currencySymbol, parseAmount, toInput } from '../lib/money';
 import { recurringAfter } from '../lib/recurring';
 import { categoriesOf, useStore } from '../store/store';
@@ -13,11 +13,13 @@ interface Props {
   editing?: Transaction;
   /** Starting kind of a new entry. */
   kind?: Kind;
+  /** Starting day of a new entry, today by default. */
+  day?: DayKey;
   onSaved: (t: Pick<Transaction, 'date' | 'kind' | 'amount'>) => void;
   onDelete: (t: Transaction) => void;
 }
 
-export function TransactionForm({ editing, kind: initialKind = 'expense', onSaved, onDelete }: Props) {
+export function TransactionForm({ editing, kind: initialKind = 'expense', day, onSaved, onDelete }: Props) {
   const categories = useStore((s) => s.categories);
   const currency = useStore((s) => s.settings.currency);
   const addTransaction = useStore((s) => s.addTransaction);
@@ -29,7 +31,7 @@ export function TransactionForm({ editing, kind: initialKind = 'expense', onSave
   const [kind, setKind] = useState<Kind>(editing?.kind ?? initialKind);
   const [amount, setAmount] = useState(editing ? toInput(editing.amount, currency) : '');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
-  const [date, setDate] = useState(editing?.date ?? today());
+  const [date, setDate] = useState(editing?.date ?? day ?? today());
   const [note, setNote] = useState(editing?.note ?? '');
   const [monthly, setMonthly] = useState(false);
   const [error, setError] = useState('');
@@ -37,11 +39,13 @@ export function TransactionForm({ editing, kind: initialKind = 'expense', onSave
   const choices = categoriesOf(categories, kind);
   const selected = choices.find((c) => c.id === categoryId) ?? choices[0];
 
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const minor = parseAmount(amount, currency);
+    const minor = parseAmount(amount, currency, editing?.amount);
     if (minor === null) {
       setError('Montant invalide.');
+      // The button sticks to the bottom: the field and its message can be scrolled out of sight.
+      e.currentTarget.querySelector<HTMLInputElement>('.amount input')?.focus();
       return;
     }
     if (!selected) {
@@ -86,7 +90,7 @@ export function TransactionForm({ editing, kind: initialKind = 'expense', onSave
           }}
           aria-invalid={error !== ''}
           aria-describedby="amount-error"
-          autoFocus={!editing}
+          data-autofocus={editing ? undefined : ''}
         />
         <span className="amount__currency">{currencySymbol(currency)}</span>
       </label>

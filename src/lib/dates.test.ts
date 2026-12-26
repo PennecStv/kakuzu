@@ -61,6 +61,10 @@ describe('dayLabel', () => {
   it('spells out older days', () => {
     expect(dayLabel('2026-11-10', '2026-11-16')).toBe('Mardi 10 novembre');
   });
+
+  it('names the year when it is another one', () => {
+    expect(dayLabel('2025-11-10', '2026-11-16')).toBe('Lundi 10 novembre 2025');
+  });
 });
 
 describe('days', () => {

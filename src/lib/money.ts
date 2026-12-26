@@ -54,8 +54,12 @@ export function formatSigned(minor: number, currency: string): string {
  * Parses what people type on a phone keypad: "12,5", "12.50", "1 234,56".
  * Returns hundredths, or null when the input is not a positive amount the
  * currency can be written with (no cents for JPY).
+ *
+ * `original` is the amount toInput filled the field with. Left as it was, it is kept to the cent: a
+ * currency without cents shows it rounded, and saving a new note must not round it.
  */
-export function parseAmount(input: string, currency: string): number | null {
+export function parseAmount(input: string, currency: string, original?: number): number | null {
+  if (original !== undefined && input === toInput(original, currency)) return original;
   const cleaned = input.replace(/[\s\u00a0\u202f€$£¥]/g, '').replace(',', '.');
   const match = /^(\d*)(?:\.(\d*))?$/.exec(cleaned);
   if (!match || (match[1] === '' && !match[2])) return null;

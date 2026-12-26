@@ -9,7 +9,8 @@ import { Segmented } from './Segmented';
 interface Props {
   /** Absent for a new recurring entry. */
   editing?: Recurring;
-  onDone: (message: string) => void;
+  /** `added` is a new recurring entry: its kind and first month. */
+  onDone: (message: string, added?: { kind: Kind; month: MonthKey }) => void;
 }
 
 export function RecurringForm({ editing, onDone }: Props) {
@@ -32,11 +33,13 @@ export function RecurringForm({ editing, onDone }: Props) {
   const choices = categoriesOf(categories, kind);
   const selected = choices.find((c) => c.id === categoryId) ?? choices[0];
 
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const minor = parseAmount(amount, currency);
+    const minor = parseAmount(amount, currency, editing?.amount);
     if (minor === null) {
       setError('Montant invalide.');
+      // The button sticks to the bottom: the field and its message can be scrolled out of sight.
+      e.currentTarget.querySelector<HTMLInputElement>('.amount input')?.focus();
       return;
     }
     if (!selected) {
@@ -50,7 +53,8 @@ export function RecurringForm({ editing, onDone }: Props) {
       return;
     }
     addRecurring({ ...fields, next: start });
-    onDone(postRecurring(thisMonth) ? `Opération récurrente créée et ajoutée en ${monthLabel(thisMonth)}` : 'Opération récurrente créée');
+    const posted = postRecurring(thisMonth);
+    onDone(posted ? `Opération récurrente créée et ajoutée en ${monthLabel(thisMonth)}` : 'Opération récurrente créée', { kind, month: start });
   };
 
   return (
@@ -81,7 +85,7 @@ export function RecurringForm({ editing, onDone }: Props) {
           }}
           aria-invalid={error !== ''}
           aria-describedby="recurring-error"
-          autoFocus={!editing}
+          data-autofocus={editing ? undefined : ''}
         />
         <span className="amount__currency">{currencySymbol(currency)}</span>
       </label>
@@ -120,7 +124,7 @@ export function RecurringForm({ editing, onDone }: Props) {
         <div className="confirm">
           <p>Supprimer « {editing.note || selected?.name} » ? Les opérations déjà ajoutées restent.</p>
           <div className="form__actions">
-            <button type="button" className="button" onClick={() => setConfirming(false)}>
+            <button type="button" className="button" autoFocus onClick={() => setConfirming(false)}>
               Annuler
             </button>
             <button

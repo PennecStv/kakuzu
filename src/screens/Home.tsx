@@ -24,6 +24,8 @@ interface Props {
   onSeeAll: () => void;
   onGoal: (goal?: Goal) => void;
   onCategory: (pick: CategoryPick) => void;
+  kind: Kind;
+  onKind: (kind: Kind) => void;
 }
 
 const BALANCE: Record<Unit, string> = { day: 'Solde du jour', month: 'Solde du mois', year: 'Solde de l’année' };
@@ -39,7 +41,7 @@ const SPLIT: Record<Kind, { caption: string; empty: string; add: string }> = {
   income: { caption: 'reçus', empty: 'Aucun revenu sur cette période.', add: 'Ajouter un revenu' },
 };
 
-export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal, onCategory }: Props) {
+export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal, onCategory, kind, onKind }: Props) {
   const transactions = useStore((s) => s.transactions);
   const goals = useStore((s) => s.goals);
   const order = useStore((s) => s.settings.home);
@@ -47,8 +49,7 @@ export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal, onCate
   const currency = useStore((s) => s.settings.currency);
   const carryOver = useStore((s) => s.settings.carryOver);
   const theme = useStore((s) => s.settings.theme);
-  const [active, setActive] = useState<string | null>(null);
-  const [kind, setKind] = useState<Kind>('expense');
+  const [picked, setActive] = useState<string | null>(null);
   const unit = unitOf(period);
 
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -67,6 +68,8 @@ export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal, onCate
     };
   }, [scoped, kind]);
 
+  // A new entry can move the page to another period or kind, where the segment picked may not exist.
+  const active = slices.some((s) => sliceKey(s) === picked) ? picked : null;
   const colorOf = (s: Slice) => categoryColor(s.id ? byId.get(s.id) : undefined);
   const labelOf = (s: Slice) => (s.id ? (byId.get(s.id)?.name ?? 'Sans catégorie') : 'Autres');
   const money = (minor: number) => formatMoney(minor, currency);
@@ -105,7 +108,7 @@ export function Home({ period, onPeriod, onOpen, onAdd, onSeeAll, onGoal, onCate
           label="Répartition"
           value={kind}
           onChange={(k) => {
-            setKind(k);
+            onKind(k);
             setActive(null);
           }}
           options={[

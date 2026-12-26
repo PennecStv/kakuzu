@@ -1,7 +1,8 @@
-import { Pipette } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { type Hsv, toHex, toHsv } from '../lib/color';
 import { parseAmount, toInput } from '../lib/money';
-import { IconPicker } from './CategoryIcon';
+import { CategoryIcon, IconPicker } from './CategoryIcon';
+import { ColorField } from './ColorField';
 import type { IconId } from '../store/icons';
 import { fallbackCategory, useStore } from '../store/store';
 import type { Category, Kind } from '../store/types';
@@ -14,7 +15,7 @@ interface Props {
 
 /**
  * Category colors, the same in every theme: the eight slots of the validated palette in
- * tokens.css, then four more hues that fill its gaps. The pipette gives any other color.
+ * tokens.css, then four more hues that fill its gaps. The field below them gives any other color.
  */
 const SWATCHES: [number | string, string][] = [
   [0, 'Bleu'],
@@ -31,6 +32,10 @@ const SWATCHES: [number | string, string][] = [
   ['#cc77df', 'Violet'],
 ];
 
+/** A color as "#rrggbb": the slots of the palette live in tokens.css. */
+const hexOf = (color: number | string) =>
+  typeof color === 'string' ? color : getComputedStyle(document.documentElement).getPropertyValue(`--cat-${color}`).trim();
+
 export function CategoryForm({ kind, editing, onDone }: Props) {
   const currency = useStore((s) => s.settings.currency);
   const categories = useStore((s) => s.categories);
@@ -41,12 +46,13 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
   const [name, setName] = useState(editing?.name ?? '');
   const [icon, setIcon] = useState<IconId>(editing?.icon ?? 'tag');
   const [color, setColor] = useState<number | string>(editing?.color ?? 0);
+  // Kept next to the color: a grey or a black has no hue of its own, and the field must not lose it.
+  const [hsv, setHsv] = useState<Hsv>(() => toHsv(hexOf(color)));
   const [budget, setBudget] = useState(editing?.budget ? toInput(editing.budget, currency) : '');
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
 
   const fallback = fallbackCategory(categories, kind, editing?.id);
-  const custom = typeof color === 'string' && !SWATCHES.some(([value]) => value === color);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -54,7 +60,7 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
       setError('Donnez un nom à la catégorie.');
       return;
     }
-    const limit = budget.trim() ? parseAmount(budget, currency) : null;
+    const limit = budget.trim() ? parseAmount(budget, currency, editing?.budget) : null;
     if (budget.trim() && limit === null) {
       setError('Budget invalide.');
       return;
@@ -67,23 +73,29 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <label className="field">
-        <span>Nom</span>
-        <input
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setError('');
-          }}
-          maxLength={24}
-          autoFocus={!editing}
-        />
-      </label>
+      <div className="cat-name">
+        <CategoryIcon category={{ id: '', kind, name, icon, color }} />
+        <label className="field field--grow">
+          <span>Nom</span>
+          <input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError('');
+            }}
+            maxLength={24}
+            data-autofocus={editing ? undefined : ''}
+          />
+        </label>
+      </div>
 
-      <fieldset className="field">
-        <legend>Icône</legend>
-        <IconPicker value={icon} onChange={setIcon} />
-      </fieldset>
+      {/* Above the pickers: under them it was out of sight, with nothing to say the form went on. */}
+      {kind === 'expense' && (
+        <label className="field">
+          <span>Budget mensuel</span>
+          <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Aucun" />
+        </label>
+      )}
 
       <fieldset className="field">
         <legend>Couleur</legend>
@@ -96,27 +108,26 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
               style={{ background: typeof value === 'number' ? `var(--cat-${value})` : value }}
               aria-label={label}
               aria-pressed={value === color}
-              onClick={() => setColor(value)}
+              onClick={() => {
+                setColor(value);
+                setHsv(toHsv(hexOf(value)));
+              }}
             />
           ))}
-          <label className={`swatches__custom${custom ? ' is-on' : ''}`} style={custom ? { background: color } : undefined}>
-            <Pipette aria-hidden="true" />
-            <input
-              type="color"
-              aria-label="Autre couleur"
-              value={typeof color === 'string' ? color : '#8a93a8'}
-              onChange={(e) => setColor(e.target.value)}
-            />
-          </label>
         </div>
+        <ColorField
+          value={hsv}
+          onChange={(next) => {
+            setHsv(next);
+            setColor(toHex(next));
+          }}
+        />
       </fieldset>
 
-      {kind === 'expense' && (
-        <label className="field">
-          <span>Budget mensuel</span>
-          <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Aucun" />
-        </label>
-      )}
+      <fieldset className="field">
+        <legend>Icône</legend>
+        <IconPicker value={icon} onChange={setIcon} />
+      </fieldset>
 
       <p className="form__error" role="alert">
         {error}
@@ -128,7 +139,7 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
             Les opérations de « {editing.name} » passeront dans « {fallback.name} ».
           </p>
           <div className="form__actions">
-            <button type="button" className="button" onClick={() => setConfirming(false)}>
+            <button type="button" className="button" autoFocus onClick={() => setConfirming(false)}>
               Annuler
             </button>
             <button

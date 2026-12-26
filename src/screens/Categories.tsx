@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { Segmented } from '../components/Segmented';
@@ -35,6 +36,10 @@ export function Categories({ period, onEdit }: Props) {
           { value: 'income', label: 'Revenus' },
         ]}
       />
+      <button type="button" className="button button--wide" onClick={() => onEdit(kind)}>
+        <Plus aria-hidden="true" />
+        Nouvelle catégorie
+      </button>
       <section className="card cat-card" aria-label={`Catégories, montants : ${label}`}>
         <p className="hint">Montants : {label}. Touchez une catégorie pour la modifier ou lui fixer un budget.</p>
         <ul className="cat-list">
@@ -68,10 +73,6 @@ export function Categories({ period, onEdit }: Props) {
         })}
         </ul>
       </section>
-
-      <button type="button" className="button button--wide" onClick={() => onEdit(kind)}>
-        Nouvelle catégorie
-      </button>
     </>
   );
 }

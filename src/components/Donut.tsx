@@ -29,7 +29,7 @@ function arc(start: number, end: number): string {
 }
 
 /**
- * Expense split. Tapping a segment selects it, the hole then shows its figures.
+ * Expense or income split. Tapping a segment selects it, the hole then shows its figures.
  * The list next to it carries every name and amount, so color is never the only key.
  */
 export function Donut({ slices, colorOf, labelOf, active, onSelect, center, activeValue }: Props) {
@@ -38,7 +38,7 @@ export function Donut({ slices, colorOf, labelOf, active, onSelect, center, acti
 
   return (
     <div className="donut">
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label="Répartition des dépenses par catégorie">
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label="Répartition par catégorie">
         <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} className="donut__track" strokeWidth={THICKNESS} />
         {slices.map((s, i) => {
           const sweep = s.share * Math.PI * 2;

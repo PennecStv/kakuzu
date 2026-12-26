@@ -70,6 +70,12 @@ describe('formatting', () => {
     expect(toInput(1200, 'EUR')).toBe('12');
     expect(parseAmount(toInput(1999, 'EUR'), 'EUR')).toBe(1999);
   });
+
+  it('keeps the cents of an amount left as it was, in a currency without any', () => {
+    expect(parseAmount(toInput(1250, 'JPY'), 'JPY', 1250)).toBe(1250);
+    expect(parseAmount(toInput(40, 'JPY'), 'JPY', 40)).toBe(40);
+    expect(parseAmount('14', 'JPY', 1250)).toBe(1400);
+  });
 });
 
 describe('formatAxis', () => {
