@@ -89,6 +89,14 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
         </label>
       </div>
 
+      {/* Above the pickers: under them it was out of sight, with nothing to say the form went on. */}
+      {kind === 'expense' && (
+        <label className="field">
+          <span>Budget mensuel</span>
+          <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Aucun" />
+        </label>
+      )}
+
       <fieldset className="field">
         <legend>Couleur</legend>
         <div className="swatches">
@@ -120,13 +128,6 @@ export function CategoryForm({ kind, editing, onDone }: Props) {
         <legend>Icône</legend>
         <IconPicker value={icon} onChange={setIcon} />
       </fieldset>
-
-      {kind === 'expense' && (
-        <label className="field">
-          <span>Budget mensuel</span>
-          <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Aucun" />
-        </label>
-      )}
 
       <p className="form__error" role="alert">
         {error}
